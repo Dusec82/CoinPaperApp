@@ -196,6 +196,10 @@ public final class MainActivity extends Activity {
         efficiency.setLineSpacing(0, 1.2f);
         addWithTopMargin(content, efficiency, 18);
 
+        TextView version = text("Версия " + BuildConfig.VERSION_NAME, 12, 0xFF8994AC);
+        version.setGravity(Gravity.CENTER);
+        addWithTopMargin(content, version, 16);
+
         setContentView(scrollView);
     }
 
