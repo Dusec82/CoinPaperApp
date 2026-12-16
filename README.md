@@ -1,44 +1,46 @@
+[English](README.md) | [Русский](README.ru.md)
+
 # CoinPaper
 
-Минималистичные и энергоэффективные живые обои для Android с отображением курса криптовалюты. Приложение не является кошельком или биржей и не хранит средства или ключи.
+Minimalist, energy-efficient live wallpaper for Android that displays cryptocurrency prices. The app is not a wallet or an exchange and does not store funds or keys.
 
-## Возможности
+## Features
 
-- Выбор одного актива: Bitcoin (BTC), Ethereum (ETH), Litecoin (LTC) или Solana (SOL).
-- Масштабы графика: час, сутки или неделя.
-- Зелёный фон при росте и красный при падении за выбранный период.
-- Белый график во всю ширину экрана с отметками максимальной и минимальной цены.
-- Три статичных стиля графика: линия, растворяющаяся заливка или мягкое свечение линии.
-- Адаптивные отступы и автоматическое уменьшение текста для разных размеров экрана.
-- Обновление каждую минуту, каждые 5 или 15 минут либо только при активации экрана.
-- Дополнительное обновление при каждой активации экрана во всех режимах.
-- Запросы выполняются только при видимых обоях, без анимации и wake lock.
-- Кеш последних котировок для просмотра без сети.
-- Основной источник данных: [CoinGecko](https://www.coingecko.com/), резервный при его недоступности: [Coinbase](https://www.coinbase.com/).
-- Рядом со временем обновления указан источник отображаемых котировок.
-- Единственное разрешение приложения — доступ в интернет.
+- Choose one asset: Bitcoin (BTC), Ethereum (ETH), Litecoin (LTC), or Solana (SOL).
+- Chart timeframes: one hour, one day, or one week.
+- Green background when the price rises and red when it falls over the selected period.
+- White full-width chart with highest and lowest price markers.
+- Three static chart styles: line, fading fill, or soft line glow.
+- Adaptive spacing and automatic text scaling for different screen sizes.
+- Refresh every minute, every 5 or 15 minutes, or only when the screen turns on.
+- An additional refresh every time the screen turns on in all modes.
+- Requests run only while the wallpaper is visible, with no animations or wake locks.
+- Cached latest prices for offline viewing.
+- Primary data source: [CoinGecko](https://www.coingecko.com/), with [Coinbase](https://www.coinbase.com/) as a fallback when CoinGecko is unavailable.
+- The source of the displayed prices is shown next to the update time.
+- Internet access is the only permission requested by the app.
 
-## Установка
+## Installation
 
-Требуется Android 6.0 или новее.
+Android 6.0 or newer is required.
 
-1. Скачайте [CoinPaper.apk](https://github.com/Dusec82/CoinPaperApp/releases/latest/download/CoinPaper.apk) из последнего релиза.
-2. Откройте APK на телефоне и при необходимости разрешите установку из этого источника.
-3. Запустите CoinPaper, выберите актив, масштаб, стиль графика и режим обновления.
-4. Нажмите «Установить живые обои» и подтвердите выбор в системном предпросмотре.
+1. Download [CoinPaper.apk](https://github.com/Dusec82/CoinPaperApp/releases/latest/download/CoinPaper.apk) from the latest release.
+2. Open the APK on your phone and allow installation from this source if prompted.
+3. Launch CoinPaper and choose an asset, timeframe, chart style, and refresh mode.
+4. Tap “Set live wallpaper” and confirm your choice in the system preview.
 
-Настройки также доступны через шестерёнку в предпросмотре живых обоев.
+Settings are also available through the gear icon in the live wallpaper preview.
 
-## Сборка
+## Building
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-Не подписанный APK будет создан в `app/build/outputs/apk/release/`. Готовые подписанные APK публикуются на странице [Releases](https://github.com/Dusec82/CoinPaperApp/releases).
+The unsigned APK will be created in `app/build/outputs/apk/release/`. Ready-to-install signed APKs are published on the [Releases](https://github.com/Dusec82/CoinPaperApp/releases) page.
 
-Порядок подготовки и публикации релиза описан в [RELEASING.md](RELEASING.md).
+The release preparation and publishing process is described in [RELEASING.md](RELEASING.md).
 
-## Лицензия
+## License
 
-Исходный код и ресурсы распространяются по [лицензии MIT](LICENSE).
+The source code and resources are distributed under the [MIT License](LICENSE).
