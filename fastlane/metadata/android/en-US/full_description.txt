@@ -1,0 +1,15 @@
+CoinPaper is a minimalist, battery-conscious live wallpaper that shows one cryptocurrency and its price chart on your home screen.
+
+Features:
+- Bitcoin, Ethereum, Litecoin, and Solana
+- Hour, day, and week chart ranges
+- Green background for price growth and red for a decline
+- Edge-to-edge chart with minimum and maximum price markers
+- Line, fading fill, and soft glow chart styles
+- Adaptive layout and automatic text sizing
+- Refresh every 1, 5, or 15 minutes, plus every screen activation
+- Cached quotes available without a network connection
+
+Price data is provided by CoinGecko and Coinbase. An internet connection is required to refresh prices. Requests are made only while the wallpaper is visible. There are no ads, analytics, accounts, animations, or wake locks.
+
+CoinPaper is not a wallet or an exchange and never stores funds or private keys.

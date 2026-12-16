@@ -1,0 +1,1 @@
+Added fading fill and soft line glow chart styles. The previous uniform fill now fades smoothly to transparency.

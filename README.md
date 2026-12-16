@@ -22,7 +22,7 @@
 
 Требуется Android 6.0 или новее.
 
-1. Скачайте [CoinPaper.apk](CoinPaper.apk).
+1. Скачайте [CoinPaper.apk](https://github.com/Dusec82/CoinPaperApp/releases/latest/download/CoinPaper.apk) из последнего релиза.
 2. Откройте APK на телефоне и при необходимости разрешите установку из этого источника.
 3. Запустите CoinPaper, выберите актив, масштаб, стиль графика и режим обновления.
 4. Нажмите «Установить живые обои» и подтвердите выбор в системном предпросмотре.
@@ -35,4 +35,10 @@
 ./gradlew assembleRelease
 ```
 
-Не подписанный APK будет создан в `app/build/outputs/apk/release/`.
+Не подписанный APK будет создан в `app/build/outputs/apk/release/`. Готовые подписанные APK публикуются на странице [Releases](https://github.com/Dusec82/CoinPaperApp/releases).
+
+Порядок подготовки и публикации релиза описан в [RELEASING.md](RELEASING.md).
+
+## Лицензия
+
+Исходный код и ресурсы распространяются по [лицензии MIT](LICENSE).
