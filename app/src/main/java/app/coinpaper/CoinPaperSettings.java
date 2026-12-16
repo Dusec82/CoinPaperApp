@@ -14,9 +14,9 @@ final class CoinPaperSettings {
     };
 
     static final TimeRange[] RANGES = {
-            new TimeRange("1h", "ЧАС", 1, 60 * 60 * 1000L),
-            new TimeRange("24h", "СУТКИ", 1, 24 * 60 * 60 * 1000L),
-            new TimeRange("7d", "НЕДЕЛЯ", 7, 7 * 24 * 60 * 60 * 1000L)
+            new TimeRange("1h", "ЧАС", 1, 60 * 60 * 1000L, 60),
+            new TimeRange("24h", "СУТКИ", 1, 24 * 60 * 60 * 1000L, 900),
+            new TimeRange("7d", "НЕДЕЛЯ", 7, 7 * 24 * 60 * 60 * 1000L, 3600)
     };
 
     static final RefreshMode[] REFRESH_MODES = {
@@ -73,12 +73,14 @@ final class CoinPaperSettings {
         final String label;
         final int days;
         final long durationMs;
+        final int coinbaseGranularity;
 
-        TimeRange(String key, String label, int days, long durationMs) {
+        TimeRange(String key, String label, int days, long durationMs, int coinbaseGranularity) {
             this.key = key;
             this.label = label;
             this.days = days;
             this.durationMs = durationMs;
+            this.coinbaseGranularity = coinbaseGranularity;
         }
     }
 

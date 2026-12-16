@@ -26,6 +26,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -173,13 +174,15 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             updatedAt = preferences.getLong(updatedKey(asset, timeRange), 0L);
             String cached = preferences.getString(dataKey(asset, timeRange), null);
             if (cached != null) {
+                String source = preferences.getString(sourceKey(asset, timeRange), "CoinGecko");
                 try {
-                    coin = parseCoin(cached, asset, timeRange);
+                    coin = parseCachedCoin(cached, asset, timeRange, source);
                     message = null;
                 } catch (JSONException invalidCache) {
                     preferences.edit()
                             .remove(dataKey(asset, timeRange))
                             .remove(updatedKey(asset, timeRange))
+                            .remove(sourceKey(asset, timeRange))
                             .apply();
                     updatedAt = 0L;
                 }
@@ -224,11 +227,11 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             int requestedVersion = configurationVersion;
             networkExecutor.execute(() -> {
                 try {
-                    String response = downloadQuotes(requestedAsset, requestedRange);
-                    Coin freshCoin = parseCoin(response, requestedAsset, requestedRange);
+                    Coin freshCoin = fetchCoin(requestedAsset, requestedRange);
                     long fetchedAt = System.currentTimeMillis();
                     preferences.edit()
-                            .putString(dataKey(requestedAsset, requestedRange), response)
+                            .putString(dataKey(requestedAsset, requestedRange), freshCoin.response)
+                            .putString(sourceKey(requestedAsset, requestedRange), freshCoin.source)
                             .putLong(updatedKey(requestedAsset, requestedRange), fetchedAt)
                             .apply();
                     handler.post(() -> {
@@ -359,10 +362,10 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             paint.setTextSize(dp(11));
             paint.setColor(secondary);
-            String footer = "CoinGecko";
+            String footer = "CoinGecko / Coinbase";
             if (coin != null && updatedAt > 0) {
                 String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(updatedAt));
-                footer = "Обновлено " + time + "  •  CoinGecko";
+                footer = "Обновлено " + time + "  •  " + coin.source;
             }
             canvas.drawText(footer, width / 2f, height * 0.30f + dp(24), paint);
         }
@@ -500,23 +503,45 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         return "updated_" + asset.id + "_" + range.key;
     }
 
-    private static String downloadQuotes(
+    private static String sourceKey(
             CoinPaperSettings.Asset asset,
             CoinPaperSettings.TimeRange range
-    ) throws IOException {
-        String apiUrl = "https://api.coingecko.com/api/v3/coins/" + asset.id
-                + "/market_chart?vs_currency=usd&days=" + range.days;
+    ) {
+        return "source_" + asset.id + "_" + range.key;
+    }
+
+    private static Coin fetchCoin(
+            CoinPaperSettings.Asset asset,
+            CoinPaperSettings.TimeRange range
+    ) throws IOException, JSONException {
+        try {
+            String apiUrl = "https://api.coingecko.com/api/v3/coins/" + asset.id
+                    + "/market_chart?vs_currency=usd&days=" + range.days;
+            return parseCoinGecko(download(apiUrl), range, asset);
+        } catch (IOException | JSONException primaryFailure) {
+            try {
+                String apiUrl = "https://api.exchange.coinbase.com/products/"
+                        + asset.symbol + "-USD/candles?granularity=" + range.coinbaseGranularity;
+                return parseCoinbase(download(apiUrl), range);
+            } catch (IOException | JSONException backupFailure) {
+                primaryFailure.addSuppressed(backupFailure);
+                throw primaryFailure;
+            }
+        }
+    }
+
+    private static String download(String apiUrl) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(apiUrl).openConnection();
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "CoinPaper/3.3 Android");
+        connection.setRequestProperty("User-Agent", "CoinPaper/3.4 Android");
 
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
-                throw new IOException("CoinGecko returned HTTP " + status);
+                throw new IOException(new URL(apiUrl).getHost() + " returned HTTP " + status);
             }
             InputStream stream = connection.getInputStream();
             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"));
@@ -537,10 +562,22 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         }
     }
 
-    private static Coin parseCoin(
+    private static Coin parseCachedCoin(
             String response,
             CoinPaperSettings.Asset asset,
-            CoinPaperSettings.TimeRange range
+            CoinPaperSettings.TimeRange range,
+            String source
+    ) throws JSONException {
+        if ("Coinbase".equals(source)) {
+            return parseCoinbase(response, range);
+        }
+        return parseCoinGecko(response, range, asset);
+    }
+
+    private static Coin parseCoinGecko(
+            String response,
+            CoinPaperSettings.TimeRange range,
+            CoinPaperSettings.Asset asset
     ) throws JSONException {
         JSONArray prices = new JSONObject(response).getJSONArray("prices");
         if (prices.length() < 2) {
@@ -562,6 +599,49 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             }
             values[count++] = value;
         }
+        return createCoin(values, count, "CoinGecko", response);
+    }
+
+    private static Coin parseCoinbase(
+            String response,
+            CoinPaperSettings.TimeRange range
+    ) throws JSONException {
+        JSONArray candles = new JSONArray(response);
+        if (candles.length() < 2) {
+            throw new JSONException("Not enough price points");
+        }
+
+        double[][] points = new double[candles.length()][2];
+        for (int index = 0; index < candles.length(); index++) {
+            JSONArray candle = candles.getJSONArray(index);
+            points[index][0] = candle.getLong(0);
+            points[index][1] = candle.getDouble(4);
+        }
+        Arrays.sort(points, Comparator.comparingDouble(point -> point[0]));
+
+        long latestTimestamp = (long) points[points.length - 1][0] * 1000L;
+        long cutoff = latestTimestamp - range.durationMs;
+        double[] values = new double[points.length];
+        int count = 0;
+        for (double[] point : points) {
+            long timestamp = (long) point[0] * 1000L;
+            if (timestamp < cutoff) {
+                continue;
+            }
+            if (!isFinite(point[1])) {
+                throw new JSONException("Invalid price");
+            }
+            values[count++] = point[1];
+        }
+        return createCoin(values, count, "Coinbase", response);
+    }
+
+    private static Coin createCoin(
+            double[] values,
+            int count,
+            String source,
+            String response
+    ) throws JSONException {
         if (count < 2 || values[0] == 0d) {
             throw new JSONException("Incomplete price history");
         }
@@ -569,7 +649,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         double[] trend = Arrays.copyOf(values, count);
         double price = trend[count - 1];
         double change = (price - trend[0]) / trend[0] * 100d;
-        return new Coin(price, change, trend);
+        return new Coin(price, change, trend, source, response);
     }
 
     private static boolean isFinite(double value) {
@@ -587,11 +667,15 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         final double price;
         final double change;
         final double[] trend;
+        final String source;
+        final String response;
 
-        Coin(double price, double change, double[] trend) {
+        Coin(double price, double change, double[] trend, String source, String response) {
             this.price = price;
             this.change = change;
             this.trend = trend;
+            this.source = source;
+            this.response = response;
         }
     }
 }

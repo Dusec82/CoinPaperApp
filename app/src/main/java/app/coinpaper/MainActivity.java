@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         content.addView(install, buttonParams);
 
         TextView efficiency = text(
-                "Обновление только при видимых обоях.\nПоследние котировки доступны без сети.\nИсточник данных: CoinGecko.",
+                "Обновление только при видимых обоях.\nПоследние котировки доступны без сети.\nИсточники данных: CoinGecko и Coinbase.",
                 12,
                 0xFF8994AC
         );
