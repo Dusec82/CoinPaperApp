@@ -6,6 +6,9 @@ final class CoinPaperSettings {
     static final String KEY_RANGE = "range";
     static final String KEY_REFRESH = "refresh";
     static final String KEY_CHART_STYLE = "chart_style";
+    static final String CHART_STYLE_LINE = "line";
+    static final String CHART_STYLE_FILLED = "filled";
+    static final String CHART_STYLE_GLOW = "glow";
 
     static final Asset[] ASSETS = {
             new Asset("bitcoin", "BTC", "Bitcoin"),
@@ -55,6 +58,13 @@ final class CoinPaperSettings {
             }
         }
         return REFRESH_MODES[2];
+    }
+
+    static String chartStyleByKey(String key) {
+        if (CHART_STYLE_FILLED.equals(key) || CHART_STYLE_GLOW.equals(key)) {
+            return key;
+        }
+        return CHART_STYLE_LINE;
     }
 
     static final class Asset {

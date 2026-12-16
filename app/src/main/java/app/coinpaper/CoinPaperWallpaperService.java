@@ -6,8 +6,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -62,7 +64,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         private int width;
         private int height;
         private float contentScale = 1f;
-        private boolean fillChart;
+        private String chartStyle = CoinPaperSettings.CHART_STYLE_LINE;
         private int configurationVersion;
         private long updatedAt;
         private boolean visible;
@@ -153,8 +155,11 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 return;
             }
             if (CoinPaperSettings.KEY_CHART_STYLE.equals(key)) {
-                fillChart = "filled".equals(
-                        preferences.getString(CoinPaperSettings.KEY_CHART_STYLE, "line")
+                chartStyle = CoinPaperSettings.chartStyleByKey(
+                        preferences.getString(
+                                CoinPaperSettings.KEY_CHART_STYLE,
+                                CoinPaperSettings.CHART_STYLE_LINE
+                        )
                 );
                 drawWallpaper();
                 return;
@@ -179,8 +184,11 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             timeRange = CoinPaperSettings.rangeByKey(
                     preferences.getString(CoinPaperSettings.KEY_RANGE, "7d")
             );
-            fillChart = "filled".equals(
-                    preferences.getString(CoinPaperSettings.KEY_CHART_STYLE, "line")
+            chartStyle = CoinPaperSettings.chartStyleByKey(
+                    preferences.getString(
+                            CoinPaperSettings.KEY_CHART_STYLE,
+                            CoinPaperSettings.CHART_STYLE_LINE
+                    )
             );
             coin = null;
             message = "Загрузка котировок…";
@@ -451,20 +459,41 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 }
             }
 
-            if (fillChart) {
+            if (CoinPaperSettings.CHART_STYLE_FILLED.equals(chartStyle)) {
                 chartFillPath.set(chartPath);
                 chartFillPath.lineTo(left + availableWidth, top + availableHeight);
                 chartFillPath.lineTo(left, top + availableHeight);
                 chartFillPath.close();
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0x24FFFFFF);
+                paint.setColor(0xFFFFFFFF);
+                paint.setShader(new LinearGradient(
+                        left,
+                        top,
+                        left,
+                        top + availableHeight,
+                        new int[]{0x2BFFFFFF, 0x14FFFFFF, 0x00FFFFFF},
+                        new float[]{0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP
+                ));
                 canvas.drawPath(chartFillPath, paint);
+                paint.setShader(null);
             }
 
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(scaledDp(3));
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
+            if (CoinPaperSettings.CHART_STYLE_GLOW.equals(chartStyle)) {
+                paint.setStrokeWidth(scaledDp(22));
+                paint.setColor(0x0AFFFFFF);
+                canvas.drawPath(chartPath, paint);
+                paint.setStrokeWidth(scaledDp(12));
+                paint.setColor(0x12FFFFFF);
+                canvas.drawPath(chartPath, paint);
+                paint.setStrokeWidth(scaledDp(6));
+                paint.setColor(0x1FFFFFFF);
+                canvas.drawPath(chartPath, paint);
+            }
+            paint.setStrokeWidth(scaledDp(3));
             paint.setColor(0xFFFFFFFF);
             canvas.drawPath(chartPath, paint);
             paint.setStyle(Paint.Style.FILL);
@@ -637,7 +666,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "CoinPaper/3.5 Android");
+        connection.setRequestProperty("User-Agent", "CoinPaper/3.6 Android");
 
         try {
             int status = connection.getResponseCode();

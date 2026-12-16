@@ -104,15 +104,31 @@ public final class MainActivity extends Activity {
         TextView chartStyleLabel = text("СТИЛЬ ГРАФИКА", 12, 0xFF8994AC);
         addWithTopMargin(content, chartStyleLabel, 20);
 
-        String[] chartStyleNames = {"Линия", "Линия с заливкой"};
-        String savedChartStyle = preferences.getString(CoinPaperSettings.KEY_CHART_STYLE, "line");
+        String[] chartStyleNames = {"Линия", "Растворение", "Свечение"};
+        String[] chartStyles = {
+                CoinPaperSettings.CHART_STYLE_LINE,
+                CoinPaperSettings.CHART_STYLE_FILLED,
+                CoinPaperSettings.CHART_STYLE_GLOW
+        };
+        String savedChartStyle = CoinPaperSettings.chartStyleByKey(
+                preferences.getString(
+                        CoinPaperSettings.KEY_CHART_STYLE,
+                        CoinPaperSettings.CHART_STYLE_LINE
+                )
+        );
+        int selectedChartStyle = 0;
+        for (int index = 0; index < chartStyles.length; index++) {
+            if (chartStyles[index].equals(savedChartStyle)) {
+                selectedChartStyle = index;
+            }
+        }
         Spinner chartStyleSpinner = spinner(chartStyleNames);
-        chartStyleSpinner.setSelection("filled".equals(savedChartStyle) ? 1 : 0);
+        chartStyleSpinner.setSelection(selectedChartStyle);
         addWithTopMargin(content, chartStyleSpinner, 4);
         chartStyleSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                savePreference(CoinPaperSettings.KEY_CHART_STYLE, position == 1 ? "filled" : "line");
+                savePreference(CoinPaperSettings.KEY_CHART_STYLE, chartStyles[position]);
             }
 
             @Override
