@@ -101,6 +101,25 @@ public final class MainActivity extends Activity {
             }
         });
 
+        TextView chartStyleLabel = text("СТИЛЬ ГРАФИКА", 12, 0xFF8994AC);
+        addWithTopMargin(content, chartStyleLabel, 20);
+
+        String[] chartStyleNames = {"Линия", "Линия с заливкой"};
+        String savedChartStyle = preferences.getString(CoinPaperSettings.KEY_CHART_STYLE, "line");
+        Spinner chartStyleSpinner = spinner(chartStyleNames);
+        chartStyleSpinner.setSelection("filled".equals(savedChartStyle) ? 1 : 0);
+        addWithTopMargin(content, chartStyleSpinner, 4);
+        chartStyleSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                savePreference(CoinPaperSettings.KEY_CHART_STYLE, position == 1 ? "filled" : "line");
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
         TextView refreshLabel = text("ОБНОВЛЕНИЕ ИНФОРМАЦИИ", 12, 0xFF8994AC);
         addWithTopMargin(content, refreshLabel, 20);
 
@@ -132,7 +151,7 @@ public final class MainActivity extends Activity {
         });
 
         TextView appearance = text(
-                "Зелёный фон при росте, красный при падении.\nБелый график по центру экрана.",
+                "Зелёный фон при росте, красный при падении.\nБелый график во всю ширину экрана.",
                 14,
                 0xFFD9E0EF
         );

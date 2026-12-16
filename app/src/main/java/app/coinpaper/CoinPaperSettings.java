@@ -5,6 +5,7 @@ final class CoinPaperSettings {
     static final String KEY_ASSET = "asset";
     static final String KEY_RANGE = "range";
     static final String KEY_REFRESH = "refresh";
+    static final String KEY_CHART_STYLE = "chart_style";
 
     static final Asset[] ASSETS = {
             new Asset("bitcoin", "BTC", "Bitcoin"),
