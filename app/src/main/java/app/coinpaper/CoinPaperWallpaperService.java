@@ -677,7 +677,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(15000);
         connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "CoinPaper/3.7 Android");
+        connection.setRequestProperty("User-Agent", "CoinPaper/3.8 Android");
 
         try {
             int status = connection.getResponseCode();
