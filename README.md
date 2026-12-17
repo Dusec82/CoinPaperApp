@@ -11,6 +11,7 @@ Minimalist, energy-efficient live wallpaper for Android that displays cryptocurr
 - Green background when the price rises and red when it falls over the selected period.
 - White full-width chart with highest and lowest price markers.
 - Three static chart styles: line, fading fill, or soft line glow.
+- Three static background styles: flat, glass with reflections, or resin with flowing highlights.
 - Adaptive spacing and automatic text scaling for different screen sizes.
 - Refresh every minute, every 5 or 15 minutes, or only when the screen turns on.
 - An additional refresh every time the screen turns on in all modes.
@@ -26,7 +27,7 @@ Android 6.0 or newer is required.
 
 1. Download [CoinPaper.apk](https://github.com/Dusec82/CoinPaperApp/releases/latest/download/CoinPaper.apk) from the latest release.
 2. Open the APK on your phone and allow installation from this source if prompted.
-3. Launch CoinPaper and choose an asset, timeframe, chart style, and refresh mode.
+3. Launch CoinPaper and choose an asset, timeframe, chart style, background style, and refresh mode.
 4. Tap “Set live wallpaper” and confirm your choice in the system preview.
 
 Settings are also available through the gear icon in the live wallpaper preview.

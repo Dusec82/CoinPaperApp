@@ -1,0 +1,1 @@
+Added static glass and resin background styles with soft reflections. The original flat background remains available.
