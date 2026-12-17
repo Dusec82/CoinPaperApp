@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Handler;
@@ -53,6 +54,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path chartPath = new Path();
         private final Path chartFillPath = new Path();
+        private final Path backgroundPath = new Path();
         private final SharedPreferences preferences = getSharedPreferences(
                 CoinPaperSettings.PREFERENCES,
                 MODE_PRIVATE
@@ -66,6 +68,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         private int height;
         private float contentScale = 1f;
         private String chartStyle = CoinPaperSettings.CHART_STYLE_LINE;
+        private String backgroundStyle = CoinPaperSettings.BACKGROUND_RESIN;
         private int configurationVersion;
         private long updatedAt;
         private boolean visible;
@@ -165,6 +168,16 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 drawWallpaper();
                 return;
             }
+            if (CoinPaperSettings.KEY_BACKGROUND.equals(key)) {
+                backgroundStyle = CoinPaperSettings.backgroundByKey(
+                        preferences.getString(
+                                CoinPaperSettings.KEY_BACKGROUND,
+                                CoinPaperSettings.BACKGROUND_RESIN
+                        )
+                );
+                drawWallpaper();
+                return;
+            }
             if (!CoinPaperSettings.KEY_ASSET.equals(key)
                     && !CoinPaperSettings.KEY_RANGE.equals(key)) {
                 return;
@@ -189,6 +202,12 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                     preferences.getString(
                             CoinPaperSettings.KEY_CHART_STYLE,
                             CoinPaperSettings.CHART_STYLE_LINE
+                    )
+            );
+            backgroundStyle = CoinPaperSettings.backgroundByKey(
+                    preferences.getString(
+                            CoinPaperSettings.KEY_BACKGROUND,
+                            CoinPaperSettings.BACKGROUND_RESIN
                     )
             );
             coin = null;
@@ -323,8 +342,8 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             int background = coin == null ? BACKGROUND : coin.change >= 0 ? POSITIVE : NEGATIVE;
             int primary = coin == null ? 0xFFF4F7FF : 0xFFFFFFFF;
             int secondary = coin == null ? 0xFFAAB4CC : 0xCCFFFFFF;
-            canvas.drawColor(background);
             contentScale = Math.min(1f, height / dp(600));
+            drawBackground(canvas, background);
             float side = Math.max(dp(22), width * 0.055f);
             float contentWidth = width - side * 2f;
             float topY = Math.max(dp(65), height * 0.14f);
@@ -413,6 +432,178 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             paint.setTextSize(fitTextSize(footer, scaledDp(11), contentWidth));
             paint.setColor(secondary);
             canvas.drawText(footer, width / 2f, footerY, paint);
+        }
+
+        private void drawBackground(Canvas canvas, int background) {
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+            if (CoinPaperSettings.BACKGROUND_FLAT.equals(backgroundStyle)) {
+                canvas.drawColor(background);
+                return;
+            }
+
+            int light = mix(background, 0xFFFFFFFF, 0.20f);
+            int dark = mix(background, 0xFF000000, 0.34f);
+            paint.setShader(new LinearGradient(
+                    0f,
+                    0f,
+                    width,
+                    height,
+                    new int[]{light, background, dark},
+                    new float[]{0f, 0.48f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawRect(0f, 0f, width, height, paint);
+            paint.setShader(null);
+
+            if (CoinPaperSettings.BACKGROUND_RESIN.equals(backgroundStyle)) {
+                drawResinFlows(canvas, background);
+            }
+            drawDiagonalReflection(canvas);
+            drawGlint(
+                    canvas,
+                    width * 0.12f,
+                    height * 0.05f,
+                    Math.max(width, height) * 0.62f,
+                    CoinPaperSettings.BACKGROUND_GLASS.equals(backgroundStyle)
+                            ? 0x42FFFFFF
+                            : 0x30FFFFFF,
+                    1.35f,
+                    0.72f
+            );
+            drawGlint(
+                    canvas,
+                    width * 0.90f,
+                    height * 0.82f,
+                    Math.max(width, height) * 0.46f,
+                    0x10FFFFFF,
+                    1.1f,
+                    0.65f
+            );
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawResinFlows(Canvas canvas, int background) {
+            backgroundPath.reset();
+            backgroundPath.moveTo(-width * 0.15f, height * 0.16f);
+            backgroundPath.cubicTo(
+                    width * 0.22f,
+                    height * 0.01f,
+                    width * 0.57f,
+                    height * 0.48f,
+                    width * 1.15f,
+                    height * 0.22f
+            );
+            backgroundPath.lineTo(width * 1.15f, height * 0.39f);
+            backgroundPath.cubicTo(
+                    width * 0.60f,
+                    height * 0.64f,
+                    width * 0.25f,
+                    height * 0.19f,
+                    -width * 0.15f,
+                    height * 0.36f
+            );
+            backgroundPath.close();
+            paint.setColor(0x13FFFFFF);
+            canvas.drawPath(backgroundPath, paint);
+
+            backgroundPath.reset();
+            backgroundPath.moveTo(-width * 0.12f, height * 0.64f);
+            backgroundPath.cubicTo(
+                    width * 0.26f,
+                    height * 0.43f,
+                    width * 0.62f,
+                    height * 0.96f,
+                    width * 1.12f,
+                    height * 0.65f
+            );
+            backgroundPath.lineTo(width * 1.12f, height * 0.85f);
+            backgroundPath.cubicTo(
+                    width * 0.63f,
+                    height * 1.12f,
+                    width * 0.25f,
+                    height * 0.64f,
+                    -width * 0.12f,
+                    height * 0.84f
+            );
+            backgroundPath.close();
+            paint.setColor(withAlpha(mix(background, 0xFF000000, 0.65f), 0x24));
+            canvas.drawPath(backgroundPath, paint);
+
+            backgroundPath.reset();
+            backgroundPath.moveTo(-width * 0.08f, height * 0.20f);
+            backgroundPath.cubicTo(
+                    width * 0.25f,
+                    height * 0.07f,
+                    width * 0.56f,
+                    height * 0.51f,
+                    width * 1.08f,
+                    height * 0.27f
+            );
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(scaledDp(2));
+            paint.setColor(0x1AFFFFFF);
+            canvas.drawPath(backgroundPath, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawDiagonalReflection(Canvas canvas) {
+            backgroundPath.reset();
+            backgroundPath.moveTo(-width * 0.12f, 0f);
+            backgroundPath.lineTo(width * 0.43f, 0f);
+            backgroundPath.lineTo(width * 0.04f, height);
+            backgroundPath.lineTo(-width * 0.38f, height);
+            backgroundPath.close();
+            paint.setShader(new LinearGradient(
+                    0f,
+                    0f,
+                    width * 0.55f,
+                    height,
+                    new int[]{0x24FFFFFF, 0x0AFFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.55f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawPath(backgroundPath, paint);
+            paint.setShader(null);
+        }
+
+        private void drawGlint(
+                Canvas canvas,
+                float centerX,
+                float centerY,
+                float radius,
+                int color,
+                float scaleX,
+                float scaleY
+        ) {
+            canvas.save();
+            canvas.scale(scaleX, scaleY, centerX, centerY);
+            paint.setShader(new RadialGradient(
+                    centerX,
+                    centerY,
+                    radius,
+                    new int[]{color, withAlpha(color, 0)},
+                    new float[]{0f, 1f},
+                    Shader.TileMode.CLAMP
+            ));
+            canvas.drawCircle(centerX, centerY, radius, paint);
+            canvas.restore();
+            paint.setShader(null);
+        }
+
+        private int mix(int from, int to, float amount) {
+            int red = Math.round(android.graphics.Color.red(from)
+                    + (android.graphics.Color.red(to) - android.graphics.Color.red(from)) * amount);
+            int green = Math.round(android.graphics.Color.green(from)
+                    + (android.graphics.Color.green(to) - android.graphics.Color.green(from)) * amount);
+            int blue = Math.round(android.graphics.Color.blue(from)
+                    + (android.graphics.Color.blue(to) - android.graphics.Color.blue(from)) * amount);
+            return android.graphics.Color.rgb(red, green, blue);
+        }
+
+        private int withAlpha(int color, int alpha) {
+            return (color & 0x00FFFFFF) | (alpha << 24);
         }
 
         private void drawTrend(
