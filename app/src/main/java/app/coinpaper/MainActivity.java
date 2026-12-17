@@ -136,6 +136,41 @@ public final class MainActivity extends Activity {
             }
         });
 
+        TextView backgroundLabel = text("СТИЛЬ ФОНА", 12, 0xFF8994AC);
+        addWithTopMargin(content, backgroundLabel, 20);
+
+        String[] backgroundNames = {"Обычный", "Стекло", "Смола"};
+        String[] backgrounds = {
+                CoinPaperSettings.BACKGROUND_FLAT,
+                CoinPaperSettings.BACKGROUND_GLASS,
+                CoinPaperSettings.BACKGROUND_RESIN
+        };
+        String savedBackground = CoinPaperSettings.backgroundByKey(
+                preferences.getString(
+                        CoinPaperSettings.KEY_BACKGROUND,
+                        CoinPaperSettings.BACKGROUND_RESIN
+                )
+        );
+        int selectedBackground = 2;
+        for (int index = 0; index < backgrounds.length; index++) {
+            if (backgrounds[index].equals(savedBackground)) {
+                selectedBackground = index;
+            }
+        }
+        Spinner backgroundSpinner = spinner(backgroundNames);
+        backgroundSpinner.setSelection(selectedBackground);
+        addWithTopMargin(content, backgroundSpinner, 4);
+        backgroundSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                savePreference(CoinPaperSettings.KEY_BACKGROUND, backgrounds[position]);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
         TextView refreshLabel = text("ОБНОВЛЕНИЕ ИНФОРМАЦИИ", 12, 0xFF8994AC);
         addWithTopMargin(content, refreshLabel, 20);
 
