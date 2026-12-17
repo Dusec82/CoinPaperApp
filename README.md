@@ -7,7 +7,7 @@ Minimalist, energy-efficient live wallpaper for Android that displays cryptocurr
 ## Features
 
 - Choose one asset: Bitcoin (BTC), Ethereum (ETH), Litecoin (LTC), or Solana (SOL).
-- Chart timeframes: one hour, one day, or one week.
+- Chart timeframes: one hour, one day, one week, or one month.
 - Green background when the price rises and red when it falls over the selected period.
 - White full-width chart with highest and lowest price markers.
 - Three static chart styles: line, fading fill, or soft line glow.

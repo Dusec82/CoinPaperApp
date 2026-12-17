@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -471,7 +472,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                         top,
                         left,
                         top + availableHeight,
-                        new int[]{0x2BFFFFFF, 0x14FFFFFF, 0x00FFFFFF},
+                        new int[]{0x66FFFFFF, 0x38FFFFFF, 0x00FFFFFF},
                         new float[]{0f, 0.5f, 1f},
                         Shader.TileMode.CLAMP
                 ));
@@ -652,6 +653,16 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             try {
                 String apiUrl = "https://api.exchange.coinbase.com/products/"
                         + asset.symbol + "-USD/candles?granularity=" + range.coinbaseGranularity;
+                if ("30d".equals(range.key)) {
+                    long endMillis = System.currentTimeMillis();
+                    SimpleDateFormat timestamp = new SimpleDateFormat(
+                            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                            Locale.US
+                    );
+                    timestamp.setTimeZone(TimeZone.getTimeZone("UTC"));
+                    apiUrl += "&start=" + timestamp.format(new Date(endMillis - range.durationMs))
+                            + "&end=" + timestamp.format(new Date(endMillis));
+                }
                 return parseCoinbase(download(apiUrl), range);
             } catch (IOException | JSONException backupFailure) {
                 primaryFailure.addSuppressed(backupFailure);

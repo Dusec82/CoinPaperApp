@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
         TextView rangeLabel = text("МАСШТАБ ГРАФИКА", 12, 0xFF8994AC);
         addWithTopMargin(content, rangeLabel, 20);
 
-        String[] rangeNames = {"Час", "Сутки", "Неделя"};
+        String[] rangeNames = {"Час", "Сутки", "Неделя", "Месяц"};
         int selectedRange = 2;
         String savedRange = preferences.getString(CoinPaperSettings.KEY_RANGE, "7d");
         for (int index = 0; index < CoinPaperSettings.RANGES.length; index++) {

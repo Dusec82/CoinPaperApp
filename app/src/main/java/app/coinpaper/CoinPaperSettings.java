@@ -20,7 +20,8 @@ final class CoinPaperSettings {
     static final TimeRange[] RANGES = {
             new TimeRange("1h", "ЧАС", 1, 60 * 60 * 1000L, 60),
             new TimeRange("24h", "СУТКИ", 1, 24 * 60 * 60 * 1000L, 900),
-            new TimeRange("7d", "НЕДЕЛЯ", 7, 7 * 24 * 60 * 60 * 1000L, 3600)
+            new TimeRange("7d", "НЕДЕЛЯ", 7, 7 * 24 * 60 * 60 * 1000L, 3600),
+            new TimeRange("30d", "МЕСЯЦ", 30, 30 * 24 * 60 * 60 * 1000L, 21600)
     };
 
     static final RefreshMode[] REFRESH_MODES = {

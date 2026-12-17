@@ -2,7 +2,7 @@ CoinPaper is a minimalist, battery-conscious live wallpaper that shows one crypt
 
 Features:
 - Bitcoin, Ethereum, Litecoin, and Solana
-- Hour, day, and week chart ranges
+- Hour, day, week, and month chart ranges
 - Green background for price growth and red for a decline
 - Edge-to-edge chart with minimum and maximum price markers
 - Line, fading fill, and soft glow chart styles
