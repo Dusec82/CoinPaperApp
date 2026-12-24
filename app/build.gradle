@@ -10,8 +10,8 @@ android {
         applicationId 'app.coinpaper'
         minSdk 23
         targetSdk 33
-        versionCode 12
-        versionName '3.9'
+        versionCode 13
+        versionName '3.10'
     }
 
     buildTypes {
@@ -24,4 +24,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
 }

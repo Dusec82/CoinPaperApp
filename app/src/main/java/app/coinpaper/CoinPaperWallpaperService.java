@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -15,11 +16,10 @@ import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.wallpaper.WallpaperService;
+import android.text.format.DateUtils;
 import android.view.SurfaceHolder;
 
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -28,19 +28,38 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
-import java.util.Arrays;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class CoinPaperWallpaperService extends WallpaperService {
+    private final Set<CoinPaperEngine> engines = new HashSet<>();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
+    }
 
     @Override
     public Engine onCreateEngine() {
-        return new CoinPaperEngine();
+        CoinPaperEngine engine = new CoinPaperEngine();
+        engines.add(engine);
+        return engine;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        for (CoinPaperEngine engine : new ArrayList<>(engines)) {
+            engine.onAppLocaleChanged();
+        }
     }
 
     private final class CoinPaperEngine extends Engine
@@ -63,7 +82,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         private CoinPaperSettings.Asset asset = CoinPaperSettings.ASSETS[0];
         private CoinPaperSettings.TimeRange timeRange = CoinPaperSettings.RANGES[2];
         private CoinPaperSettings.RefreshMode refreshMode = CoinPaperSettings.REFRESH_MODES[2];
-        private Coin coin;
+        private QuoteParser.Coin coin;
         private int width;
         private int height;
         private float contentScale = 1f;
@@ -71,11 +90,15 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         private String backgroundStyle = CoinPaperSettings.BACKGROUND_RESIN;
         private int configurationVersion;
         private long updatedAt;
-        private boolean visible;
+        private volatile boolean visible;
         private boolean loading;
-        private boolean destroyed;
+        private volatile boolean destroyed;
+        private volatile boolean networkCancelled;
+        private volatile HttpURLConnection activeConnection;
         private boolean screenRefreshPending;
-        private String message = "Загрузка котировок…";
+        private boolean lastRefreshFailed;
+        private String message;
+        private Context localizedContext = AppLocale.wrap(CoinPaperWallpaperService.this);
 
         private final Runnable periodicRefresh = new Runnable() {
             @Override
@@ -100,6 +123,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         @Override
         public void onCreate(SurfaceHolder surfaceHolder) {
             super.onCreate(surfaceHolder);
+            localizedContext = AppLocale.wrap(CoinPaperWallpaperService.this);
             loadConfiguration();
             preferences.registerOnSharedPreferenceChangeListener(this);
             registerReceiver(screenReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
@@ -117,6 +141,9 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         public void onVisibilityChanged(boolean isVisible) {
             super.onVisibilityChanged(isVisible);
             visible = isVisible;
+            if (!isVisible) {
+                cancelActiveConnection();
+            }
             handler.removeCallbacks(periodicRefresh);
             if (visible) {
                 drawWallpaper();
@@ -132,6 +159,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         @Override
         public void onSurfaceDestroyed(SurfaceHolder holder) {
             visible = false;
+            cancelActiveConnection();
             handler.removeCallbacks(periodicRefresh);
             super.onSurfaceDestroyed(holder);
         }
@@ -140,7 +168,9 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         public void onDestroy() {
             destroyed = true;
             visible = false;
+            cancelActiveConnection();
             preferences.unregisterOnSharedPreferenceChangeListener(this);
+            engines.remove(this);
             unregisterReceiver(screenReceiver);
             handler.removeCallbacksAndMessages(null);
             networkExecutor.shutdownNow();
@@ -149,6 +179,10 @@ public final class CoinPaperWallpaperService extends WallpaperService {
 
         @Override
         public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
+            if (CoinPaperSettings.KEY_LANGUAGE.equals(key)) {
+                onAppLocaleChanged();
+                return;
+            }
             if (CoinPaperSettings.KEY_REFRESH.equals(key)) {
                 refreshMode = CoinPaperSettings.refreshByKey(
                         preferences.getString(CoinPaperSettings.KEY_REFRESH, "15m")
@@ -188,6 +222,15 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             requestRefresh(false);
         }
 
+        void onAppLocaleChanged() {
+            if (destroyed) {
+                return;
+            }
+            localizedContext = AppLocale.wrap(CoinPaperWallpaperService.this);
+            loadConfiguration();
+            drawWallpaper();
+        }
+
         private void loadConfiguration() {
             refreshMode = CoinPaperSettings.refreshByKey(
                     preferences.getString(CoinPaperSettings.KEY_REFRESH, "15m")
@@ -211,13 +254,14 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                     )
             );
             coin = null;
-            message = "Загрузка котировок…";
+            lastRefreshFailed = false;
+            message = appText(R.string.loading_quotes);
             updatedAt = preferences.getLong(updatedKey(asset, timeRange), 0L);
             String cached = preferences.getString(dataKey(asset, timeRange), null);
             if (cached != null) {
                 String source = preferences.getString(sourceKey(asset, timeRange), "CoinGecko");
                 try {
-                    coin = parseCachedCoin(cached, asset, timeRange, source);
+                    coin = QuoteParser.parseCachedCoin(cached, timeRange, source);
                     message = null;
                 } catch (JSONException invalidCache) {
                     preferences.edit()
@@ -258,8 +302,9 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             }
 
             loading = true;
+            networkCancelled = false;
             if (coin == null) {
-                message = "Загрузка котировок…";
+                message = appText(R.string.loading_quotes);
                 drawWallpaper();
             }
 
@@ -268,7 +313,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             int requestedVersion = configurationVersion;
             networkExecutor.execute(() -> {
                 try {
-                    Coin freshCoin = fetchCoin(requestedAsset, requestedRange);
+                    QuoteParser.Coin freshCoin = fetchCoin(requestedAsset, requestedRange);
                     long fetchedAt = System.currentTimeMillis();
                     preferences.edit()
                             .putString(dataKey(requestedAsset, requestedRange), freshCoin.response)
@@ -286,8 +331,24 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                         if (requestedVersion == configurationVersion) {
                             coin = freshCoin;
                             updatedAt = fetchedAt;
+                            lastRefreshFailed = false;
                             message = null;
                             drawWallpaper();
+                        } else {
+                            requestRefresh(false);
+                        }
+                    });
+                } catch (CancellationException cancelled) {
+                    handler.post(() -> {
+                        if (destroyed) {
+                            return;
+                        }
+                        loading = false;
+                        if (!visible) {
+                            return;
+                        }
+                        if (screenRefreshPending) {
+                            requestScreenRefresh();
                         } else {
                             requestRefresh(false);
                         }
@@ -302,8 +363,9 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                             requestScreenRefresh();
                         }
                         if (requestedVersion == configurationVersion) {
+                            lastRefreshFailed = true;
                             if (coin == null) {
-                                message = "Нет данных. Проверьте подключение к сети.";
+                                message = appText(R.string.no_data);
                             }
                             drawWallpaper();
                         } else {
@@ -356,7 +418,10 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             paint.setColor(primary);
             canvas.drawText(asset.symbol, side, topY, paint);
 
-            String rangeLabel = "USD  •  " + timeRange.label;
+            String rangeLabel = appText(
+                    R.string.range_label_format,
+                    appText(timeRange.labelRes)
+            );
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             paint.setTextSize(fitTextSize(rangeLabel, scaledDp(12), topTextWidth));
@@ -380,7 +445,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 paint.setColor(primary);
                 canvas.drawText(asset.name, width / 2f, nameY, paint);
 
-                String change = String.format(Locale.US, "%+.2f%%", coin.change);
+                String change = appText(R.string.change_format, coin.change);
                 paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 paint.setTextSize(fitTextSize(change, scaledDp(18), contentWidth));
                 canvas.drawText(change, width / 2f, nameY + scaledDp(34), paint);
@@ -422,10 +487,23 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 canvas.drawText(message, width / 2f, height / 2f, paint);
             }
 
-            String footer = "CoinGecko / Coinbase";
+            String footer = appText(R.string.data_sources_footer);
             if (coin != null && updatedAt > 0) {
-                String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(updatedAt));
-                footer = "Обновлено " + time + "  •  " + coin.source;
+                int timeFormat = DateUtils.isToday(updatedAt)
+                        ? R.string.time_format
+                        : R.string.date_time_format;
+                Locale locale = localizedContext.getResources().getConfiguration().locale;
+                String time = new SimpleDateFormat(
+                        appText(timeFormat),
+                        locale != null ? locale : Locale.getDefault()
+                ).format(new Date(updatedAt));
+                footer = appText(
+                        lastRefreshFailed
+                                ? R.string.footer_cached_format
+                                : R.string.footer_format,
+                        time,
+                        coin.source
+                );
             }
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -436,6 +514,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
 
         private void drawBackground(Canvas canvas, int background) {
             paint.setShader(null);
+            paint.setColor(0xFFFFFFFF);
             paint.setStyle(Paint.Style.FILL);
             if (CoinPaperSettings.BACKGROUND_FLAT.equals(backgroundStyle)) {
                 canvas.drawColor(background);
@@ -555,6 +634,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             backgroundPath.lineTo(width * 0.04f, height);
             backgroundPath.lineTo(-width * 0.38f, height);
             backgroundPath.close();
+            paint.setColor(0xFFFFFFFF);
             paint.setShader(new LinearGradient(
                     0f,
                     0f,
@@ -579,6 +659,7 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         ) {
             canvas.save();
             canvas.scale(scaleX, scaleY, centerX, centerY);
+            paint.setColor(0xFFFFFFFF);
             paint.setShader(new RadialGradient(
                     centerX,
                     centerY,
@@ -697,8 +778,8 @@ public final class CoinPaperWallpaperService extends WallpaperService {
                 canvas.drawCircle(maximumX, top, scaledDp(4), paint);
                 canvas.drawCircle(minimumX, minimumY, scaledDp(4), paint);
 
-                String maximumLabel = "Макс. " + formatPrice(maximum);
-                String minimumLabel = "Мин. " + formatPrice(minimum);
+                String maximumLabel = appText(R.string.maximum_label, formatPrice(maximum));
+                String minimumLabel = appText(R.string.minimum_label, formatPrice(minimum));
                 paint.setTextAlign(Paint.Align.CENTER);
                 paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 float labelWidth = availableWidth - scaledDp(16);
@@ -793,6 +874,103 @@ public final class CoinPaperWallpaperService extends WallpaperService {
             canvas.drawText(label, labelX, y, paint);
         }
 
+        private void cancelActiveConnection() {
+            networkCancelled = true;
+            HttpURLConnection connection = activeConnection;
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+
+        private QuoteParser.Coin fetchCoin(
+                CoinPaperSettings.Asset asset,
+                CoinPaperSettings.TimeRange range
+        ) throws IOException, JSONException {
+            try {
+                String apiUrl = "https://api.coingecko.com/api/v3/coins/" + asset.id
+                        + "/market_chart?vs_currency=usd&days=" + range.days;
+                return QuoteParser.parseCoinGecko(download(apiUrl), range);
+            } catch (IOException | JSONException primaryFailure) {
+                if (networkCancelled || Thread.currentThread().isInterrupted()) {
+                    throw new CancellationException();
+                }
+                try {
+                    String apiUrl = "https://api.exchange.coinbase.com/products/"
+                            + asset.symbol + "-USD/candles?granularity=" + range.coinbaseGranularity;
+                    if ("30d".equals(range.key)) {
+                        long endMillis = System.currentTimeMillis();
+                        SimpleDateFormat timestamp = new SimpleDateFormat(
+                                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                                Locale.US
+                        );
+                        timestamp.setTimeZone(TimeZone.getTimeZone("UTC"));
+                        apiUrl += "&start=" + timestamp.format(new Date(endMillis - range.durationMs))
+                                + "&end=" + timestamp.format(new Date(endMillis));
+                    }
+                    return QuoteParser.parseCoinbase(download(apiUrl), range);
+                } catch (IOException | JSONException backupFailure) {
+                    if (networkCancelled || Thread.currentThread().isInterrupted()) {
+                        throw new CancellationException();
+                    }
+                    primaryFailure.addSuppressed(backupFailure);
+                    throw primaryFailure;
+                }
+            }
+        }
+
+        private String download(String apiUrl) throws IOException {
+            if (networkCancelled || Thread.currentThread().isInterrupted()) {
+                throw new CancellationException();
+            }
+            HttpURLConnection connection = (HttpURLConnection) new URL(apiUrl).openConnection();
+            activeConnection = connection;
+            try {
+                if (networkCancelled) {
+                    throw new CancellationException();
+                }
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty(
+                        "User-Agent",
+                        "CoinPaper/" + BuildConfig.VERSION_NAME + " Android"
+                );
+
+                int status = connection.getResponseCode();
+                if (status < 200 || status >= 300) {
+                    throw new IOException(new URL(apiUrl).getHost() + " returned HTTP " + status);
+                }
+                InputStream stream = connection.getInputStream();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"));
+                StringBuilder response = new StringBuilder();
+                char[] buffer = new char[4096];
+                int count;
+                while ((count = reader.read(buffer)) != -1) {
+                    response.append(buffer, 0, count);
+                    if (response.length() > 1_000_000) {
+                        throw new IOException("Response is too large");
+                    }
+                }
+                reader.close();
+                stream.close();
+                return response.toString();
+            } finally {
+                connection.disconnect();
+                if (activeConnection == connection) {
+                    activeConnection = null;
+                }
+            }
+        }
+
+        private String appText(int resourceId) {
+            return localizedContext.getString(resourceId);
+        }
+
+        private String appText(int resourceId, Object... args) {
+            return localizedContext.getString(resourceId, args);
+        }
+
         private float fitTextSize(String text, float desiredSize, float availableWidth) {
             paint.setTextSize(desiredSize);
             float textWidth = paint.measureText(text);
@@ -832,187 +1010,10 @@ public final class CoinPaperWallpaperService extends WallpaperService {
         return "source_" + asset.id + "_" + range.key;
     }
 
-    private static Coin fetchCoin(
-            CoinPaperSettings.Asset asset,
-            CoinPaperSettings.TimeRange range
-    ) throws IOException, JSONException {
-        try {
-            String apiUrl = "https://api.coingecko.com/api/v3/coins/" + asset.id
-                    + "/market_chart?vs_currency=usd&days=" + range.days;
-            return parseCoinGecko(download(apiUrl), range, asset);
-        } catch (IOException | JSONException primaryFailure) {
-            try {
-                String apiUrl = "https://api.exchange.coinbase.com/products/"
-                        + asset.symbol + "-USD/candles?granularity=" + range.coinbaseGranularity;
-                if ("30d".equals(range.key)) {
-                    long endMillis = System.currentTimeMillis();
-                    SimpleDateFormat timestamp = new SimpleDateFormat(
-                            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-                            Locale.US
-                    );
-                    timestamp.setTimeZone(TimeZone.getTimeZone("UTC"));
-                    apiUrl += "&start=" + timestamp.format(new Date(endMillis - range.durationMs))
-                            + "&end=" + timestamp.format(new Date(endMillis));
-                }
-                return parseCoinbase(download(apiUrl), range);
-            } catch (IOException | JSONException backupFailure) {
-                primaryFailure.addSuppressed(backupFailure);
-                throw primaryFailure;
-            }
-        }
-    }
-
-    private static String download(String apiUrl) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(apiUrl).openConnection();
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(15000);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "CoinPaper/3.9 Android");
-
-        try {
-            int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) {
-                throw new IOException(new URL(apiUrl).getHost() + " returned HTTP " + status);
-            }
-            InputStream stream = connection.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"));
-            StringBuilder response = new StringBuilder();
-            char[] buffer = new char[4096];
-            int count;
-            while ((count = reader.read(buffer)) != -1) {
-                response.append(buffer, 0, count);
-                if (response.length() > 1_000_000) {
-                    throw new IOException("Response is too large");
-                }
-            }
-            reader.close();
-            stream.close();
-            return response.toString();
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static Coin parseCachedCoin(
-            String response,
-            CoinPaperSettings.Asset asset,
-            CoinPaperSettings.TimeRange range,
-            String source
-    ) throws JSONException {
-        if ("Coinbase".equals(source)) {
-            return parseCoinbase(response, range);
-        }
-        return parseCoinGecko(response, range, asset);
-    }
-
-    private static Coin parseCoinGecko(
-            String response,
-            CoinPaperSettings.TimeRange range,
-            CoinPaperSettings.Asset asset
-    ) throws JSONException {
-        JSONArray prices = new JSONObject(response).getJSONArray("prices");
-        if (prices.length() < 2) {
-            throw new JSONException("Not enough price points");
-        }
-
-        long latestTimestamp = prices.getJSONArray(prices.length() - 1).getLong(0);
-        long cutoff = latestTimestamp - range.durationMs;
-        double[] values = new double[prices.length()];
-        int count = 0;
-        for (int index = 0; index < prices.length(); index++) {
-            JSONArray point = prices.getJSONArray(index);
-            if (point.getLong(0) < cutoff) {
-                continue;
-            }
-            double value = point.getDouble(1);
-            if (!isFinite(value)) {
-                throw new JSONException("Invalid price");
-            }
-            values[count++] = value;
-        }
-        return createCoin(values, count, "CoinGecko", response);
-    }
-
-    private static Coin parseCoinbase(
-            String response,
-            CoinPaperSettings.TimeRange range
-    ) throws JSONException {
-        JSONArray candles = new JSONArray(response);
-        if (candles.length() < 2) {
-            throw new JSONException("Not enough price points");
-        }
-
-        double[][] points = new double[candles.length()][2];
-        for (int index = 0; index < candles.length(); index++) {
-            JSONArray candle = candles.getJSONArray(index);
-            points[index][0] = candle.getLong(0);
-            points[index][1] = candle.getDouble(4);
-        }
-        Arrays.sort(points, new Comparator<double[]>() {
-            @Override
-            public int compare(double[] left, double[] right) {
-                return Double.compare(left[0], right[0]);
-            }
-        });
-
-        long latestTimestamp = (long) points[points.length - 1][0] * 1000L;
-        long cutoff = latestTimestamp - range.durationMs;
-        double[] values = new double[points.length];
-        int count = 0;
-        for (double[] point : points) {
-            long timestamp = (long) point[0] * 1000L;
-            if (timestamp < cutoff) {
-                continue;
-            }
-            if (!isFinite(point[1])) {
-                throw new JSONException("Invalid price");
-            }
-            values[count++] = point[1];
-        }
-        return createCoin(values, count, "Coinbase", response);
-    }
-
-    private static Coin createCoin(
-            double[] values,
-            int count,
-            String source,
-            String response
-    ) throws JSONException {
-        if (count < 2 || values[0] == 0d) {
-            throw new JSONException("Incomplete price history");
-        }
-
-        double[] trend = Arrays.copyOf(values, count);
-        double price = trend[count - 1];
-        double change = (price - trend[0]) / trend[0] * 100d;
-        return new Coin(price, change, trend, source, response);
-    }
-
-    private static boolean isFinite(double value) {
-        return !Double.isNaN(value) && !Double.isInfinite(value);
-    }
-
     private static String formatPrice(double price) {
         if (price >= 1000) {
             return String.format(Locale.US, "$%,.0f", price);
         }
         return String.format(Locale.US, "$%,.2f", price);
-    }
-
-    private static final class Coin {
-        final double price;
-        final double change;
-        final double[] trend;
-        final String source;
-        final String response;
-
-        Coin(double price, double change, double[] trend, String source, String response) {
-            this.price = price;
-            this.change = change;
-            this.trend = trend;
-            this.source = source;
-            this.response = response;
-        }
     }
 }

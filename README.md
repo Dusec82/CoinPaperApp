@@ -12,6 +12,7 @@ Minimalist, energy-efficient live wallpaper for Android that displays cryptocurr
 - White full-width chart with highest and lowest price markers.
 - Three static chart styles: line, fading fill, or soft line glow.
 - Three static background styles: flat, glass with reflections, or resin with flowing highlights.
+- English and Russian interface, following the device language or selectable in settings.
 - Adaptive spacing and automatic text scaling for different screen sizes.
 - Refresh every minute, every 5 or 15 minutes, or only when the screen turns on.
 - An additional refresh every time the screen turns on in all modes.

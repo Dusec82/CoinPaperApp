@@ -1,5 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CoinPaper</string>
-    <string name="wallpaper_description">Курсы BTC, ETH, LTC и SOL на живых обоях</string>
+    <string name="wallpaper_description">BTC, ETH, LTC and SOL prices on live wallpapers</string>
+    <string name="settings_subtitle">Cryptocurrency live wallpaper</string>
+    <string name="asset_label">ASSET</string>
+    <string name="range_label">CHART TIMEFRAME</string>
+    <string name="chart_style_label">CHART STYLE</string>
+    <string name="background_label">BACKGROUND STYLE</string>
+    <string name="refresh_label">QUOTE REFRESH</string>
+    <string name="language_label">LANGUAGE</string>
+    <string-array name="language_names">
+        <item>System default</item>
+        <item>Русский</item>
+        <item>English</item>
+    </string-array>
+    <string-array name="range_names">
+        <item>Hour</item>
+        <item>Day</item>
+        <item>Week</item>
+        <item>Month</item>
+    </string-array>
+    <string-array name="chart_style_names">
+        <item>Line</item>
+        <item>Fading fill</item>
+        <item>Soft glow</item>
+    </string-array>
+    <string-array name="background_names">
+        <item>Plain</item>
+        <item>Glass</item>
+        <item>Resin</item>
+    </string-array>
+    <string-array name="refresh_names">
+        <item>Every minute</item>
+        <item>Every 5 minutes</item>
+        <item>Every 15 minutes</item>
+        <item>When screen turns on</item>
+    </string-array>
+    <string name="range_hour_label">1H</string>
+    <string name="range_day_label">DAY</string>
+    <string name="range_week_label">WEEK</string>
+    <string name="range_month_label">MONTH</string>
+    <string name="appearance_description">Green background when rising, red when falling.\nWhite full-width chart.\nStatic effects with no animation.</string>
+    <string name="install_wallpaper">Set live wallpaper</string>
+    <string name="efficiency_description">Updates only while the wallpaper is visible.\nLatest quotes are available offline.\nData sources: CoinGecko and Coinbase.</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="wallpaper_unavailable">Live wallpaper preview is not available on this device.</string>
+    <string name="loading_quotes">Loading quotes…</string>
+    <string name="no_data">No data. Check your internet connection.</string>
+    <string name="range_label_format">USD  •  %1$s</string>
+    <string name="change_format">%+.2f%%</string>
+    <string name="maximum_label">Max. %1$s</string>
+    <string name="minimum_label">Min. %1$s</string>
+    <string name="data_sources_footer">CoinGecko / Coinbase</string>
+    <string name="footer_format">Updated %1$s  •  %2$s</string>
+    <string name="footer_cached_format">Cached %1$s  •  %2$s</string>
+    <string name="time_format">HH:mm</string>
+    <string name="date_time_format">MMM d, HH:mm</string>
 </resources>

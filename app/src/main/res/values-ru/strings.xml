@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CoinPaper</string>
+    <string name="wallpaper_description">Курсы BTC, ETH, LTC и SOL на живых обоях</string>
+    <string name="settings_subtitle">Криптовалютные живые обои</string>
+    <string name="asset_label">АКТИВ</string>
+    <string name="range_label">МАСШТАБ ГРАФИКА</string>
+    <string name="chart_style_label">СТИЛЬ ГРАФИКА</string>
+    <string name="background_label">СТИЛЬ ФОНА</string>
+    <string name="refresh_label">ОБНОВЛЕНИЕ ИНФОРМАЦИИ</string>
+    <string name="language_label">ЯЗЫК ИНТЕРФЕЙСА</string>
+    <string-array name="language_names">
+        <item>Как в системе</item>
+        <item>Русский</item>
+        <item>English</item>
+    </string-array>
+    <string-array name="range_names">
+        <item>Час</item>
+        <item>Сутки</item>
+        <item>Неделя</item>
+        <item>Месяц</item>
+    </string-array>
+    <string-array name="chart_style_names">
+        <item>Линия</item>
+        <item>Растворение</item>
+        <item>Свечение</item>
+    </string-array>
+    <string-array name="background_names">
+        <item>Обычный</item>
+        <item>Стекло</item>
+        <item>Смола</item>
+    </string-array>
+    <string-array name="refresh_names">
+        <item>Каждую минуту</item>
+        <item>Каждые 5 минут</item>
+        <item>Каждые 15 минут</item>
+        <item>При активации экрана</item>
+    </string-array>
+    <string name="range_hour_label">1Ч</string>
+    <string name="range_day_label">СУТКИ</string>
+    <string name="range_week_label">НЕДЕЛЯ</string>
+    <string name="range_month_label">МЕСЯЦ</string>
+    <string name="appearance_description">Зелёный фон при росте, красный при падении.\nБелый график во всю ширину экрана.\nСтатичные эффекты без анимации.</string>
+    <string name="install_wallpaper">Установить живые обои</string>
+    <string name="efficiency_description">Обновление только при видимых обоях.\nПоследние котировки доступны без сети.\nИсточники данных: CoinGecko и Coinbase.</string>
+    <string name="version_format">Версия %1$s</string>
+    <string name="wallpaper_unavailable">Предпросмотр живых обоев недоступен на этом устройстве.</string>
+    <string name="loading_quotes">Загрузка котировок…</string>
+    <string name="no_data">Нет данных. Проверьте подключение к сети.</string>
+    <string name="range_label_format">USD  •  %1$s</string>
+    <string name="change_format">%+.2f%%</string>
+    <string name="maximum_label">Макс. %1$s</string>
+    <string name="minimum_label">Мин. %1$s</string>
+    <string name="data_sources_footer">CoinGecko / Coinbase</string>
+    <string name="footer_format">Обновлено %1$s  •  %2$s</string>
+    <string name="footer_cached_format">Кэш: %1$s  •  %2$s</string>
+    <string name="time_format">HH:mm</string>
+    <string name="date_time_format">dd.MM, HH:mm</string>
+</resources>

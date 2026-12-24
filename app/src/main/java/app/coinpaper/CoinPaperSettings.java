@@ -7,6 +7,7 @@ final class CoinPaperSettings {
     static final String KEY_REFRESH = "refresh";
     static final String KEY_CHART_STYLE = "chart_style";
     static final String KEY_BACKGROUND = "background_style";
+    static final String KEY_LANGUAGE = "language";
     static final String CHART_STYLE_LINE = "line";
     static final String CHART_STYLE_FILLED = "filled";
     static final String CHART_STYLE_GLOW = "glow";
@@ -22,10 +23,10 @@ final class CoinPaperSettings {
     };
 
     static final TimeRange[] RANGES = {
-            new TimeRange("1h", "ЧАС", 1, 60 * 60 * 1000L, 60),
-            new TimeRange("24h", "СУТКИ", 1, 24 * 60 * 60 * 1000L, 900),
-            new TimeRange("7d", "НЕДЕЛЯ", 7, 7 * 24 * 60 * 60 * 1000L, 3600),
-            new TimeRange("30d", "МЕСЯЦ", 30, 30 * 24 * 60 * 60 * 1000L, 21600)
+            new TimeRange("1h", R.string.range_hour_label, 1, 60 * 60 * 1000L, 60),
+            new TimeRange("24h", R.string.range_day_label, 1, 24 * 60 * 60 * 1000L, 900),
+            new TimeRange("7d", R.string.range_week_label, 7, 7 * 24 * 60 * 60 * 1000L, 3600),
+            new TimeRange("30d", R.string.range_month_label, 30, 30 * 24 * 60 * 60 * 1000L, 21600)
     };
 
     static final RefreshMode[] REFRESH_MODES = {
@@ -93,14 +94,14 @@ final class CoinPaperSettings {
 
     static final class TimeRange {
         final String key;
-        final String label;
+        final int labelRes;
         final int days;
         final long durationMs;
         final int coinbaseGranularity;
 
-        TimeRange(String key, String label, int days, long durationMs, int coinbaseGranularity) {
+        TimeRange(String key, int labelRes, int days, long durationMs, int coinbaseGranularity) {
             this.key = key;
-            this.label = label;
+            this.labelRes = labelRes;
             this.days = days;
             this.durationMs = durationMs;
             this.coinbaseGranularity = coinbaseGranularity;

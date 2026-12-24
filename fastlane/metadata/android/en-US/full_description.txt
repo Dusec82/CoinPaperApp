@@ -6,6 +6,7 @@ Features:
 - Green background for price growth and red for a decline
 - Edge-to-edge chart with minimum and maximum price markers
 - Line, fading fill, and soft glow chart styles
+- Plain, glass, and resin background styles
 - Adaptive layout and automatic text sizing
 - Refresh every 1, 5, or 15 minutes, plus every screen activation
 - Cached quotes available without a network connection

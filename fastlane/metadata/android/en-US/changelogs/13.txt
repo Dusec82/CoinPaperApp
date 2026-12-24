@@ -1,0 +1,1 @@
+Added a language selector in settings (System default, Russian, English) and a compact 1H hour label. Improved stale quote indication, cancellation of network requests when the wallpaper is hidden, and redraw stability. Added unit tests.

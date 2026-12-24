@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -19,9 +20,15 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private SharedPreferences preferences;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,16 +47,45 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        TextView title = text("CoinPaper", 36, Color.WHITE);
+        TextView title = text(getString(R.string.app_name), 36, Color.WHITE);
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
         content.addView(title);
 
-        TextView subtitle = text("Криптовалютные живые обои", 17, 0xFFAAB4CC);
+        TextView subtitle = text(getString(R.string.settings_subtitle), 17, 0xFFAAB4CC);
         subtitle.setGravity(Gravity.CENTER);
         addWithTopMargin(content, subtitle, 8);
 
-        TextView assetLabel = text("АКТИВ", 12, 0xFF8994AC);
+        TextView languageLabel = text(getString(R.string.language_label), 12, 0xFF8994AC);
+        addWithTopMargin(content, languageLabel, 20);
+
+        String[] languageNames = getResources().getStringArray(R.array.language_names);
+        String[] languages = {AppLocale.SYSTEM, AppLocale.RUSSIAN, AppLocale.ENGLISH};
+        String currentLanguage = AppLocale.current(this);
+        int selectedLanguage = 0;
+        for (int index = 0; index < languages.length; index++) {
+            if (languages[index].equals(currentLanguage)) {
+                selectedLanguage = index;
+            }
+        }
+        Spinner languageSpinner = spinner(languageNames);
+        languageSpinner.setSelection(selectedLanguage);
+        addWithTopMargin(content, languageSpinner, 4);
+        languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!languages[position].equals(AppLocale.current(MainActivity.this))) {
+                    AppLocale.set(MainActivity.this, languages[position]);
+                    recreate();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        TextView assetLabel = text(getString(R.string.asset_label), 12, 0xFF8994AC);
         addWithTopMargin(content, assetLabel, 30);
 
         String[] assetNames = new String[CoinPaperSettings.ASSETS.length];
@@ -76,10 +112,10 @@ public final class MainActivity extends Activity {
             }
         });
 
-        TextView rangeLabel = text("МАСШТАБ ГРАФИКА", 12, 0xFF8994AC);
+        TextView rangeLabel = text(getString(R.string.range_label), 12, 0xFF8994AC);
         addWithTopMargin(content, rangeLabel, 20);
 
-        String[] rangeNames = {"Час", "Сутки", "Неделя", "Месяц"};
+        String[] rangeNames = getResources().getStringArray(R.array.range_names);
         int selectedRange = 2;
         String savedRange = preferences.getString(CoinPaperSettings.KEY_RANGE, "7d");
         for (int index = 0; index < CoinPaperSettings.RANGES.length; index++) {
@@ -101,10 +137,10 @@ public final class MainActivity extends Activity {
             }
         });
 
-        TextView chartStyleLabel = text("СТИЛЬ ГРАФИКА", 12, 0xFF8994AC);
+        TextView chartStyleLabel = text(getString(R.string.chart_style_label), 12, 0xFF8994AC);
         addWithTopMargin(content, chartStyleLabel, 20);
 
-        String[] chartStyleNames = {"Линия", "Растворение", "Свечение"};
+        String[] chartStyleNames = getResources().getStringArray(R.array.chart_style_names);
         String[] chartStyles = {
                 CoinPaperSettings.CHART_STYLE_LINE,
                 CoinPaperSettings.CHART_STYLE_FILLED,
@@ -136,10 +172,10 @@ public final class MainActivity extends Activity {
             }
         });
 
-        TextView backgroundLabel = text("СТИЛЬ ФОНА", 12, 0xFF8994AC);
+        TextView backgroundLabel = text(getString(R.string.background_label), 12, 0xFF8994AC);
         addWithTopMargin(content, backgroundLabel, 20);
 
-        String[] backgroundNames = {"Обычный", "Стекло", "Смола"};
+        String[] backgroundNames = getResources().getStringArray(R.array.background_names);
         String[] backgrounds = {
                 CoinPaperSettings.BACKGROUND_FLAT,
                 CoinPaperSettings.BACKGROUND_GLASS,
@@ -171,15 +207,10 @@ public final class MainActivity extends Activity {
             }
         });
 
-        TextView refreshLabel = text("ОБНОВЛЕНИЕ ИНФОРМАЦИИ", 12, 0xFF8994AC);
+        TextView refreshLabel = text(getString(R.string.refresh_label), 12, 0xFF8994AC);
         addWithTopMargin(content, refreshLabel, 20);
 
-        String[] refreshNames = {
-                "Каждую минуту",
-                "Каждые 5 минут",
-                "Каждые 15 минут",
-                "При активации экрана"
-        };
+        String[] refreshNames = getResources().getStringArray(R.array.refresh_names);
         int selectedRefresh = 2;
         String savedRefresh = preferences.getString(CoinPaperSettings.KEY_REFRESH, "15m");
         for (int index = 0; index < CoinPaperSettings.REFRESH_MODES.length; index++) {
@@ -202,7 +233,7 @@ public final class MainActivity extends Activity {
         });
 
         TextView appearance = text(
-                "Зелёный фон при росте, красный при падении.\nБелый график во всю ширину экрана.\nСтатичные эффекты без анимации.",
+                getString(R.string.appearance_description),
                 14,
                 0xFFD9E0EF
         );
@@ -211,7 +242,7 @@ public final class MainActivity extends Activity {
         addWithTopMargin(content, appearance, 24);
 
         Button install = new Button(this);
-        install.setText("Установить живые обои");
+        install.setText(getString(R.string.install_wallpaper));
         install.setTextSize(16);
         install.setAllCaps(false);
         install.setOnClickListener(view -> openWallpaperPicker());
@@ -223,7 +254,7 @@ public final class MainActivity extends Activity {
         content.addView(install, buttonParams);
 
         TextView efficiency = text(
-                "Обновление только при видимых обоях.\nПоследние котировки доступны без сети.\nИсточники данных: CoinGecko и Coinbase.",
+                getString(R.string.efficiency_description),
                 12,
                 0xFF8994AC
         );
@@ -231,7 +262,11 @@ public final class MainActivity extends Activity {
         efficiency.setLineSpacing(0, 1.2f);
         addWithTopMargin(content, efficiency, 18);
 
-        TextView version = text("Версия " + BuildConfig.VERSION_NAME, 12, 0xFF8994AC);
+        TextView version = text(
+                getString(R.string.version_format, BuildConfig.VERSION_NAME),
+                12,
+                0xFF8994AC
+        );
         version.setGravity(Gravity.CENTER);
         addWithTopMargin(content, version, 16);
 
@@ -282,7 +317,15 @@ public final class MainActivity extends Activity {
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException unavailable) {
-            startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+            try {
+                startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+            } catch (ActivityNotFoundException alsoUnavailable) {
+                Toast.makeText(
+                        this,
+                        R.string.wallpaper_unavailable,
+                        Toast.LENGTH_LONG
+                ).show();
+            }
         }
     }
 

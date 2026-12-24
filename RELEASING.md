@@ -4,11 +4,10 @@
 
 ## 1. Подготовка
 
-1. Увеличьте `versionCode` и `versionName` в `app/build.gradle`.
-2. Обновите версию в User-Agent в `CoinPaperWallpaperService.java`.
-3. Добавьте `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` и перевод в `ru-RU/changelogs/`.
-4. При необходимости обновите описания и скриншоты Fastlane.
-5. Закоммитьте изменения и убедитесь, что рабочее дерево чистое:
+1. Увеличьте `versionCode` и `versionName` в `app/build.gradle`. Версия в User-Agent подставляется автоматически.
+2. Добавьте `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` и перевод в `ru-RU/changelogs/`.
+3. При необходимости обновите описания и скриншоты Fastlane.
+4. Закоммитьте изменения и убедитесь, что рабочее дерево чистое:
 
 ```bash
 git status --porcelain
@@ -30,7 +29,7 @@ git tag -a "$TAG" -m "CoinPaper $VERSION"
 Используйте чистый тегированный коммит. Для текущего проекта подходят JDK 11, Gradle Wrapper и Android build-tools 33.0.2.
 
 ```bash
-./gradlew clean lint assembleRelease
+./gradlew clean lint lintRelease test assembleRelease
 ```
 
 ## 3. Подпись
